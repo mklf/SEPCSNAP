@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    integrity="sha512-xh6O/CkQoPOWDdYqJLC1lq4oixjaz6GYMZImQPsjTZGi99ZTSdK6Ff8GZR0PFoKn73MqRmwR9fQm1wBi6dk+Bw=="
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css" />
+  <title>SpecSnap 3GPP 下载器</title>
+  <script type="module" src="/main.js" defer></script>
+</head>
+
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <div class="min-h-screen flex flex-col">
+    <header class="px-6 py-6 border-b border-slate-900/80 bg-slate-900/70 backdrop-blur">
+      <div class="max-w-6xl mx-auto">
+        <h1 class="text-2xl font-semibold flex items-center gap-3">
+          <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
+            <i class="fa-solid fa-cloud-arrow-down text-xl"></i>
+          </span>
+          <span>SpecSnap 3GPP 下载器</span>
+        </h1>
+        <p class="mt-2 text-sm text-slate-400">
+          递归遍历 3GPP FTP 目录，快速定位并下载指定文件。支持并发遍历、实时进度与本地保存目录自定义。
+        </p>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto px-6 py-8">
+      <div class="max-w-6xl mx-auto grid gap-6 lg:grid-cols-2">
+        <section class="bg-slate-900/60 border border-slate-800 rounded-2xl shadow-2xl shadow-emerald-500/5">
+          <form id="download-form" class="p-6 space-y-6">
+            <div>
+              <label for="start-url-input" class="flex items-center gap-2 text-sm font-medium text-slate-200">
+                <i class="fa-solid fa-link"></i>
+                起始目录 URL
+              </label>
+              <input id="start-url-input" type="text" autocomplete="url"
+                placeholder="https://www.3gpp.org/ftp/Information/"
+                class="mt-2 w-full rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/40 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 transition" />
+              <p class="mt-2 text-xs text-slate-500">将从该页面开始递归遍历子目录与文件。</p>
+            </div>
+
+            <div>
+              <label for="file-list-input" class="flex items-center gap-2 text-sm font-medium text-slate-200">
+                <i class="fa-solid fa-list-check"></i>
+                目标文件列表
+              </label>
+              <textarea id="file-list-input" rows="8"
+                placeholder="List_of_Specifications_20250723.xlsx&#10;3GPPBibliography.csv"
+                class="mt-2 w-full rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/40 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 transition resize-none"></textarea>
+              <p class="mt-2 text-xs text-slate-500">每行一个文件名，支持大小写无关匹配。</p>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-[2fr,auto]">
+              <div>
+                <label for="download-dir-input" class="flex items-center gap-2 text-sm font-medium text-slate-200">
+                  <i class="fa-solid fa-folder-open"></i>
+                  下载保存目录
+                </label>
+                <input id="download-dir-input" type="text" placeholder="/Users/用户名/Downloads/3gpp"
+                  class="mt-2 w-full rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/40 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 transition" />
+              </div>
+              <div class="flex items-end">
+                <button id="dir-picker" type="button"
+                  class="w-full md:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-4 py-3 text-sm font-medium text-slate-200 shadow-lg shadow-black/30 hover:border-emerald-500 hover:text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 transition">
+                  <i class="fa-solid fa-folder-tree"></i>
+                  选择目录
+                </button>
+              </div>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <label for="concurrency-input" class="flex items-center gap-2 text-sm font-medium text-slate-200">
+                  <i class="fa-solid fa-gauge-high"></i>
+                  并发线程数
+                </label>
+                <input id="concurrency-input" type="number" min="1" max="32" step="1" value="4"
+                  class="mt-2 w-full rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/40 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 transition" />
+                <p class="mt-2 text-xs text-slate-500">根据网络与机器性能设置，建议 2-12。</p>
+              </div>
+              <div>
+                <label class="flex items-center gap-2 text-sm font-medium text-slate-200">
+                  <i class="fa-solid fa-circle-info"></i>
+                  运行提示
+                </label>
+                <ul class="mt-2 space-y-1 text-xs text-slate-500">
+                  <li class="flex items-start gap-2"><i class="fa-solid fa-angle-right pt-1"></i> 支持自动追踪子目录并实时汇报进度。</li>
+                  <li class="flex items-start gap-2"><i class="fa-solid fa-angle-right pt-1"></i> 下载文件会保留目录结构，避免同名文件冲突。
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button id="start-download" type="submit"
+                class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-900 shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 transition">
+                <i class="fa-solid fa-circle-play"></i>
+                开始下载
+              </button>
+              <button id="reset-form" type="button"
+                class="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-5 py-3 text-sm font-medium text-slate-300 shadow-lg shadow-black/30 hover:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-400/40 transition">
+                <i class="fa-solid fa-rotate"></i>
+                重置状态
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section
+          class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 shadow-2xl shadow-blue-500/5 flex flex-col gap-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-slate-100 flex items-center gap-2">
+              <i class="fa-solid fa-chart-line text-blue-400"></i>
+              遍历进度
+            </h2>
+            <span id="status-badge"
+              class="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1 text-xs font-medium uppercase tracking-wider text-slate-400">
+              <i class="fa-regular fa-circle"></i>
+              Idle
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <p class="text-3xl font-semibold text-emerald-400" id="completed-count">0</p>
+              <p class="text-xs text-slate-500">已下载文件</p>
+            </div>
+            <div>
+              <p class="text-3xl font-semibold text-slate-200" id="total-count">0</p>
+              <p class="text-xs text-slate-500">目标文件总数</p>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+              <span>总体进度</span>
+              <span id="progress-percent">0%</span>
+            </div>
+            <div class="h-3 w-full overflow-hidden rounded-full bg-slate-800">
+              <div id="progress-bar"
+                class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500 transition-all duration-500">
+              </div>
+            </div>
+          </div>
+          <dl class="grid grid-cols-2 gap-3 text-xs text-slate-300">
+            <div>
+              <dt class="text-slate-500">已访问页面</dt>
+              <dd class="mt-1 text-sm font-medium" id="visited-count">0</dd>
+            </div>
+            <div>
+              <dt class="text-slate-500">进行中</dt>
+              <dd class="mt-1 text-sm font-medium" id="in-progress-count">0</dd>
+            </div>
+            <div>
+              <dt class="text-slate-500">等待队列</dt>
+              <dd class="mt-1 text-sm font-medium" id="pending-count">0</dd>
+            </div>
+            <div>
+              <dt class="text-slate-500">下载目录</dt>
+              <dd class="mt-1 text-sm font-medium break-all" id="download-dir-label">-</dd>
+            </div>
+          </dl>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-xs text-slate-400">
+            <p class="font-medium text-slate-300">当前页面</p>
+            <p id="current-url" class="mt-1 break-words text-slate-400">-</p>
+          </div>
+        </section>
+
+        <section
+          class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 shadow-2xl shadow-purple-500/5 lg:col-span-2">
+          <div class="grid gap-6 lg:grid-cols-2">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-semibold text-slate-100 flex items-center gap-2">
+                  <i class="fa-solid fa-layer-group text-violet-400"></i>
+                  文件状态
+                </h3>
+                <button id="toggle-status-list" type="button"
+                  class="text-xs text-slate-500 hover:text-slate-300 transition">
+                  展开/折叠
+                </button>
+              </div>
+              <ul id="file-status-list" class="mt-4 space-y-2 max-h-72 overflow-y-auto pr-2 custom-scrollbar"></ul>
+            </div>
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-semibold text-slate-100 flex items-center gap-2">
+                  <i class="fa-solid fa-list text-amber-400"></i>
+                  活动日志
+                </h3>
+                <button id="clear-log" type="button" class="text-xs text-slate-500 hover:text-slate-300 transition">
+                  清空
+                </button>
+              </div>
+              <ul id="activity-log"
+                class="mt-4 space-y-3 text-xs text-slate-400 max-h-72 overflow-y-auto pr-2 custom-scrollbar"></ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+
+</html>
